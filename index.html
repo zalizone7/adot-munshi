@@ -43,7 +43,7 @@ $('hist').innerHTML=DB.orders.length?DB.orders.map((o,i)=>'<div class="row"><spa
 const NUM={ek:1,do:2,teen:3,char:4,paanch:5,panch:5};
 const ALIAS={atta:['atta','aata','ata','aatta','flour'],cheeni:['cheeni','chini','cheene','sugar','shakar'],doodh:['doodh','dudh','milk'],ghee:['ghee','ghi','sultan'],biscuit:['biscuit','biskut','biscut'],daal:['daal','dal','dall'],mirch:['mirch','mirchain','mirchi','mirchen']};
 function findKey(low){for(const k in DB.catalog){const names=ALIAS[k]||[k];for(const n of names)if(low.includes(n))return k;}return null;}
-function parse(t){const UR={'چینی':'cheeni','آٹا':'atta','دودھ':'doodh','گھی':'ghee','بسکٹ':'biscuit','دال':'daal','مرچ':'mirch','اٹا':'atta','آٹے':'atta','چینی':'cheeni','شکر':'cheeni','سلطان':'ghee','کلو':'kilo','ایک':'ek','دو':'do','تین':'teen','چار':'char','پانچ':'paanch','ادھار':'udhaar','آرڈر':'order','لکھو':'likho','نکال':'nikal','۵':'5','۱':'1','۲':'2','۳':'3','۴':'4','۶':'6','۷':'7','۸':'8','۹':'9','۰':'0'};
+function parse(t){const UR={'چینی':'cheeni','آٹا':'atta','دودھ':'doodh','گھی':'ghee','بسکٹ':'biscuit','دال':'daal','مرچ':'mirch','اٹا':'atta','آٹے':'atta','چینی':'cheeni','شکر':'cheeni','سلطان':'ghee','سیو':'save','محفوظ':'save','ٹوٹل':'total','کتنا':'kitna','ہوا':'hua','بتاؤ':'batao','بل':'bill','پکا':'pakka','صاف':'saaf','ختم':'khatam','کردو':'kar do','کرو':'karo','دیا':'diya','لیا':'liya','کلو':'kilo','ایک':'ek','دو':'do','تین':'teen','چار':'char','پانچ':'paanch','ادھار':'udhaar','آرڈر':'order','لکھو':'likho','نکال':'nikal','۵':'5','۱':'1','۲':'2','۳':'3','۴':'4','۶':'6','۷':'7','۸':'8','۹':'9','۰':'0'};
 for(const u in UR)t=t.split(u).join(' '+UR[u]+' ');
 const low=t.toLowerCase();$('heard').textContent='Suna: "'+t+'"';
 if(low.includes('order save')||low.includes('bill pakka')||low.includes('save kar')){finish();return;}
@@ -53,7 +53,7 @@ const cm=low.match(/([a-z]+) ka order/);if(cm){customer=cm[1][0].toUpperCase()+c
 const hasItem=Object.keys(DB.catalog).some(k=>(ALIAS[k]||[k]).some(n=>low.includes(n)));
 if(!hasItem){$('heard').textContent='👤 '+customer+' ka order shuru. Ab samaan bolo.';render();return;}}
 if(low.includes('nikal')||low.includes('hata')){Object.keys(DB.catalog).forEach(k=>{if(low.includes(k))items=items.filter(i=>i.key!==k);});render();return;}
-if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(m){DB.udhaar+=+m[1];save();render();}return;}
+if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(m){DB.udhaar+=+m[1];save();render();$('heard').textContent='📒 Udhaar likh liya: '+fmt(+m[1])+' — kul udhaar '+fmt(DB.udhaar);}else $('heard').textContent='Udhaar ki rakam bolo, misal: 2000 udhaar';return;}
 let found=false;Object.keys(DB.catalog).forEach(k=>{const names=ALIAS[k]||[k];const hit=names.find(n=>low.includes(n));if(hit){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(hit)-18),low.indexOf(hit));
 const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else for(const w in NUM)if(before.includes(w))q=NUM[w];
 const ex=items.find(i=>i.key===k);if(ex)ex.q+=q;else items.push({key:k,n:DB.catalog[k].n,p:DB.catalog[k].p,q});}});
@@ -76,9 +76,9 @@ if(e.error==='language-not-supported'){rec.lang='en-US';}};
 rec.onend=()=>{listening=false;if(lastT&&!parsed)parse(lastT);if(keepOn){setTimeout(()=>{if(keepOn)startRec();},400);}else $('micbtn').textContent='🎙️ Dabao aur Bolo';};
 try{rec.start();}catch(err){$('heard').textContent='❌ Mic shuru nahi hua: '+err.message;}}startRec();}
 function sendText(){if($('inp').value.trim()){parse($('inp').value);$('inp').value='';}}
-function finish(){if(!items.length)return;const tot=items.reduce((s,i)=>s+i.p*i.q,0);DB.sale+=tot;
+function finish(){if(!items.length){$('heard').textContent='Order khali hai, pehle samaan bolo.';return;}const tot=items.reduce((s,i)=>s+i.p*i.q,0);DB.sale+=tot;
 DB.orders.push({time:new Date().toLocaleTimeString('en-PK',{hour:'numeric',minute:'2-digit'}),who:customer||'Customer',list:items.map(i=>i.n+' ×'+i.q).join(', '),total:tot});
-items=[];customer='';save();render();}
+items=[];customer='';save();render();$('heard').textContent='✅ Order save ho gaya. Naya customer bolo.';}
 function qty(i,d){items[i].q+=d;if(items[i].q<1)items.splice(i,1);render();}
 function delItem(i){items.splice(i,1);render();}
 function editRate(k){const v=prompt(DB.catalog[k].n+' ka naya rate likho',DB.catalog[k].p);if(v&&+v>0){DB.catalog[k].p=+v;save();render();}}
