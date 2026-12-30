@@ -1,0 +1,70 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADOT Munshi — Bolo, Hisaab Khud</title><meta name="theme-color" content="#0B132B"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<style>body{margin:0;font-family:system-ui;background:linear-gradient(160deg,#0B132B,#052e22);color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:auto;padding:16px}.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;margin:12px 0}
+button{cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-weight:800}input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;margin:6px 0}
+.mic{width:100%;padding:20px;font-size:18px;background:linear-gradient(135deg,#059669,#06B6D4);color:#fff;border-radius:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.big{font-size:18px;font-weight:900}
+.row{display:flex;justify-content:space-between;padding:4px 0}.muted{opacity:.7;font-size:12px}</style></head><body><div class="wrap">
+<h2>🧾 ADOT Munshi</h2><p class="muted">Bolo, hisaab khud likha jayega · ADOT Tech · Offline chalta hai</p>
+<div id="lock" class="card"><h3>🔐 PIN lagao</h3><p class="muted">Pehli dafa apna 4 number ka PIN banao. Har dukaan ka apna tala.</p>
+<input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN">
+<button onclick="unlock()" style="width:100%;background:linear-gradient(135deg,#059669,#06B6D4);color:#fff">Kholo</button><p id="pinmsg" class="muted"></p></div>
+<div id="app" style="display:none">
+<div class="grid"><div class="card">Aaj Sale<div class="big" id="sale" style="color:#34d399">Rs 0</div></div>
+<div class="card">Udhaar<div class="big" id="udhaar" style="color:#fbbf24">Rs 0</div></div>
+<div class="card">Customer<div class="big" id="cust">0</div></div></div>
+<button class="mic" id="micbtn" onclick="listen()">🎙️ Dabao aur Bolo</button>
+<p class="muted" id="heard">Misal: "Ali ka order likho, ek kilo cheeni, ek dabba doodh" ya "5000 ki sale hui"</p>
+<div class="card"><h3>🛒 Maujooda Order <span id="who" style="color:#fcd34d"></span></h3><div id="bill"></div>
+<div class="row" style="font-size:20px;font-weight:900"><span>Total</span><span id="total">Rs 0</span></div>
+<button onclick="finish()" style="width:100%;background:linear-gradient(135deg,#059669,#06B6D4);color:#fff">✅ Order Save Karo</button></div>
+<div class="card"><h3>✍️ Likh kar bhi</h3><input id="inp" placeholder="100 ki cheeni, 50 ki mirchain">
+<button onclick="sendText()" style="width:100%;background:rgba(255,255,255,.12);color:#fff">Likho</button></div>
+<div class="card"><h3>📦 Stock Rate List</h3><div id="stock"></div>
+<input id="newitem" placeholder="Nayi cheez: naam rate (misal: sabun 120)">
+<button onclick="addItem()" style="width:100%;background:rgba(255,255,255,.12);color:#fff">Stock Mein Add Karo</button></div>
+<div class="card"><button onclick="resetAll()" style="width:100%;background:rgba(248,113,113,.2);color:#fca5a5">🗑️ Sab Hisaab Saaf Karo (Reset)</button></div><div class="card"><h3>🕐 Aaj ke Order</h3><div id="hist" class="muted">Abhi koi order nahi</div></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);const fmt=n=>'Rs '+n.toLocaleString('en-PK');
+let DB=JSON.parse(localStorage.getItem('adot_munshi')||'null')||{pin:'',catalog:{cheeni:{n:'Cheeni (1kg)',p:160},atta:{n:'Atta (1kg)',p:140},doodh:{n:'Doodh Dabba',p:220},ghee:{n:'Sultan Ghee',p:550},biscuit:{n:'Biscuit',p:40},daal:{n:'Daal (1kg)',p:320},mirch:{n:'Mirchain',p:80}},orders:[],sale:0,udhaar:0};
+let items=[],customer='';
+function save(){localStorage.setItem('adot_munshi',JSON.stringify(DB));}
+function unlock(){const p=$('pin').value;if(p.length<4){$('pinmsg').textContent='4 number ka PIN likho';return;}
+if(!DB.pin){DB.pin=p;save();}else if(DB.pin!==p){$('pinmsg').textContent='PIN ghalat hai';return;}
+$('lock').style.display='none';$('app').style.display='block';render();}
+function render(){$('sale').textContent=fmt(DB.sale);$('udhaar').textContent=fmt(DB.udhaar);$('cust').textContent=DB.orders.length;
+$('who').textContent=customer?'— '+customer:'';
+$('bill').innerHTML=items.length?items.map((it,i)=>'<div class="row"><span>'+(i+1)+'. '+it.n+'</span><span><button onclick="qty('+i+',-1)" style="padding:2px 10px;background:rgba(255,255,255,.15);color:#fff">−</button> <b>'+it.q+'</b> <button onclick="qty('+i+',1)" style="padding:2px 10px;background:rgba(255,255,255,.15);color:#fff">+</button> <b>'+fmt(it.p*it.q)+'</b> <button onclick="delItem('+i+')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></span></div>').join(''):'<p class="muted">Order khali hai</p>';
+$('total').textContent=fmt(items.reduce((s,i)=>s+i.p*i.q,0));
+$('stock').innerHTML=Object.entries(DB.catalog).map(([k,c])=>'<div class="row"><span>'+c.n+'</span><span><button onclick="editRate(\''+k+'\')" style="padding:2px 8px;background:rgba(6,182,212,.25);color:#67e8f9">✏️ '+fmt(c.p)+'</button> <button onclick="delStock(\''+k+'\')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></span></div>').join('');
+$('hist').innerHTML=DB.orders.length?DB.orders.map((o,i)=>'<div class="row"><span>🕐 '+o.time+' — '+o.who+': '+o.list+' = <b>'+fmt(o.total)+'</b></span><button onclick="delOrder('+i+')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></div>').join(''):'Abhi koi order nahi';}
+const NUM={ek:1,do:2,teen:3,char:4,paanch:5,panch:5};
+function parse(t){const low=t.toLowerCase();$('heard').textContent='Suna: "'+t+'"';
+const cm=low.match(/([a-z]+) ka order/);if(cm)customer=cm[1][0].toUpperCase()+cm[1].slice(1);
+if(low.includes('nikal')||low.includes('hata')){Object.keys(DB.catalog).forEach(k=>{if(low.includes(k))items=items.filter(i=>i.key!==k);});render();return;}
+if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(m){DB.udhaar+=+m[1];save();render();}return;}
+let found=false;Object.keys(DB.catalog).forEach(k=>{if(low.includes(k)){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(k)-18),low.indexOf(k));
+const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else for(const w in NUM)if(new RegExp(w+'\\s+(kilo\\s+|dabba\\s+|shopper\\s+)?$').test(before.trim()+' '))q=NUM[w];
+const ex=items.find(i=>i.key===k);if(ex)ex.q+=q;else items.push({key:k,n:DB.catalog[k].n,p:DB.catalog[k].p,q});}});
+if(!found){t.split(/,| aur /i).forEach(p=>{const m=p.match(/(\d+)\s*(?:ki|ka|ke)?\s*([a-zA-Z ]+)?/);if(m&&+m[1]>0){let name=(m[2]||'Cheez').trim();name=name?name[0].toUpperCase()+name.slice(1):'Cheez';items.push({key:name.toLowerCase(),n:name,p:+m[1],q:1});}});}
+render();}
+function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){$('heard').textContent='Is browser mein awaz nahi chalti, Chrome use karo ya likh kar do.';return;}
+const r=new SR();r.lang='ur-PK';r.interimResults=false;$('micbtn').textContent='🔴 Sun raha hoon... bolo';
+r.onresult=e=>{parse(e.results[0][0].transcript);};r.onend=()=>{$('micbtn').textContent='🎙️ Dabao aur Bolo';};
+r.onerror=()=>{$('micbtn').textContent='🎙️ Dabao aur Bolo';$('heard').textContent='Awaz samajh nahi aayi, dobara dabao.';};r.start();}
+function sendText(){if($('inp').value.trim()){parse($('inp').value);$('inp').value='';}}
+function finish(){if(!items.length)return;const tot=items.reduce((s,i)=>s+i.p*i.q,0);DB.sale+=tot;
+DB.orders.push({time:new Date().toLocaleTimeString('en-PK',{hour:'numeric',minute:'2-digit'}),who:customer||'Customer',list:items.map(i=>i.n+' ×'+i.q).join(', '),total:tot});
+items=[];customer='';save();render();}
+function qty(i,d){items[i].q+=d;if(items[i].q<1)items.splice(i,1);render();}
+function delItem(i){items.splice(i,1);render();}
+function editRate(k){const v=prompt(DB.catalog[k].n+' ka naya rate likho',DB.catalog[k].p);if(v&&+v>0){DB.catalog[k].p=+v;save();render();}}
+function delStock(k){if(confirm(DB.catalog[k].n+' stock se hata dun?')){delete DB.catalog[k];save();render();}}
+function delOrder(i){if(confirm('Ye order hata dun? Sale se bhi kam ho jayega.')){DB.sale-=DB.orders[i].total;DB.orders.splice(i,1);save();render();}}
+function resetAll(){if(confirm('Sab hisaab saaf kar dun? PIN bhi reset ho jayega.')){localStorage.removeItem('adot_munshi');location.reload();}}
+function addItem(){const m=$('newitem').value.trim().match(/^(.+?)\s+(\d+)$/);if(!m)return;
+DB.catalog[m[1].toLowerCase()]= {n:m[1][0].toUpperCase()+m[1].slice(1),p:+m[2]};$('newitem').value='';save();render();}
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script></body></html>
