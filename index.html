@@ -1,9 +1,9 @@
 <!doctype html><html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ADOT Munshi — Bolo, Hisaab Khud</title><meta name="theme-color" content="#0B132B"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
-<style>body{margin:0;font-family:system-ui;background:linear-gradient(160deg,#0B132B,#052e22);color:#fff;min-height:100vh}
-.wrap{max-width:520px;margin:auto;padding:16px}.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;margin:12px 0}
+<style>body{margin:0;font-family:system-ui;background:radial-gradient(1000px 500px at 20% -10%,#134e4a,transparent),radial-gradient(800px 400px at 90% 0,#312e81,transparent),linear-gradient(160deg,#0B132B,#052e22);color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:auto;padding:16px}.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px;margin:12px 0;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 button{cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-weight:800}input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;margin:6px 0}
-.mic{width:100%;padding:20px;font-size:18px;background:linear-gradient(135deg,#059669,#06B6D4);color:#fff;border-radius:18px}
+.mic{width:100%;padding:22px;font-size:19px;background:linear-gradient(135deg,#059669,#06B6D4,#8B5CF6);color:#fff;border-radius:22px;box-shadow:0 12px 32px rgba(6,182,212,.35)}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.big{font-size:18px;font-weight:900}
 .row{display:flex;justify-content:space-between;padding:4px 0}.muted{opacity:.7;font-size:12px}</style></head><body><div class="wrap">
 <h2>🧾 ADOT Munshi</h2><p class="muted">Bolo, hisaab khud likha jayega · ADOT Tech · Offline chalta hai</p>
@@ -49,7 +49,9 @@ const low=t.toLowerCase();$('heard').textContent='Suna: "'+t+'"';
 if(low.includes('order save')||low.includes('bill pakka')||low.includes('save kar')){finish();return;}
 if(low.includes('total bata')||low.includes('kitna hua')||low.includes('total kitna')){const tot=items.reduce((s,i)=>s+i.p*i.q,0);$('heard').textContent='Total '+fmt(tot);try{const u=new SpeechSynthesisUtterance('Total '+tot+' rupay');u.lang='ur-PK';speechSynthesis.speak(u);}catch(e){}return;}
 if(low.includes('bill saaf')||low.includes('order khatam')){items=[];customer='';render();return;}
-const cm=low.match(/([a-z]+) ka order/);if(cm)customer=cm[1][0].toUpperCase()+cm[1].slice(1);
+const cm=low.match(/([a-z]+) ka order/);if(cm){customer=cm[1][0].toUpperCase()+cm[1].slice(1);
+const hasItem=Object.keys(DB.catalog).some(k=>(ALIAS[k]||[k]).some(n=>low.includes(n)));
+if(!hasItem){$('heard').textContent='👤 '+customer+' ka order shuru. Ab samaan bolo.';render();return;}}
 if(low.includes('nikal')||low.includes('hata')){Object.keys(DB.catalog).forEach(k=>{if(low.includes(k))items=items.filter(i=>i.key!==k);});render();return;}
 if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(m){DB.udhaar+=+m[1];save();render();}return;}
 let found=false;Object.keys(DB.catalog).forEach(k=>{const names=ALIAS[k]||[k];const hit=names.find(n=>low.includes(n));if(hit){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(hit)-18),low.indexOf(hit));
@@ -61,9 +63,11 @@ let rec=null,listening=false,keepOn=false;
 function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){$('heard').textContent='❌ Is browser mein mic nahi hai. Mobile Chrome mein kholo.';return;}
 if(keepOn){keepOn=false;if(rec)rec.stop();$('micbtn').textContent='🎙️ Dabao aur Bolo';$('heard').textContent='Mic band kar diya.';return;}keepOn=true;
-function startRec(){rec=new SR();rec.lang='ur-PK';rec.interimResults=true;rec.continuous=false;listening=true;
+function startRec(){rec=new SR();rec.lang='ur-PK';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;listening=true;
 $('micbtn').textContent='🔴 Mic ON hai — bolte raho (band karne ke liye dabao)';
-let lastT='',parsed=false;rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;lastT=t;$('heard').textContent='Sun raha hoon: "'+t+'"';
+let lastT='',parsed=false;rec.onresult=e=>{let t='';for(const r of e.results){let best=r[0].transcript,bestScore=-1;
+for(let a=0;a<r.length;a++){const cand=r[a].transcript.toLowerCase();let sc=0;for(const k in ALIAS)for(const n of ALIAS[k])if(cand.includes(n))sc+=2;if(/آٹا|چینی|دودھ|گھی|دال/.test(cand))sc+=2;if(sc>bestScore){bestScore=sc;best=r[a].transcript;}}
+t+=best;}lastT=t;$('heard').textContent='Sun raha hoon: "'+t+'"';
 if(e.results[e.results.length-1].isFinal){parsed=true;parse(t);}};
 rec.onerror=e=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';
 const msgs={'not-allowed':'❌ Mic ki ijazat nahi mili. Browser ki settings mein is site ko mic Allow karo.','no-speech':'❌ Awaz nahi aayi, mic ke qareeb bolo.','audio-capture':'❌ Mic nahi mila, doosri app mic use kar rahi hogi.','network':'❌ Awaz ke liye internet chahiye, net on karo.','language-not-supported':'❌ Urdu awaz support nahi, English mein bolo.'};
