@@ -41,13 +41,18 @@ $('total').textContent=fmt(items.reduce((s,i)=>s+i.p*i.q,0));
 $('stock').innerHTML=Object.entries(DB.catalog).map(([k,c])=>'<div class="row"><span>'+c.n+'</span><span><button onclick="editRate(\''+k+'\')" style="padding:2px 8px;background:rgba(6,182,212,.25);color:#67e8f9">✏️ '+fmt(c.p)+'</button> <button onclick="delStock(\''+k+'\')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></span></div>').join('');
 $('hist').innerHTML=DB.orders.length?DB.orders.map((o,i)=>'<div class="row"><span>🕐 '+o.time+' — '+o.who+': '+o.list+' = <b>'+fmt(o.total)+'</b></span><button onclick="delOrder('+i+')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></div>').join(''):'Abhi koi order nahi';}
 const NUM={ek:1,do:2,teen:3,char:4,paanch:5,panch:5};
-function parse(t){const UR={'چینی':'cheeni','آٹا':'atta','دودھ':'doodh','گھی':'ghee','بسکٹ':'biscuit','دال':'daal','مرچ':'mirch','کلو':'kilo','ایک':'ek','دو':'do','تین':'teen','چار':'char','پانچ':'paanch','ادھار':'udhaar','آرڈر':'order','لکھو':'likho','نکال':'nikal','۵':'5','۱':'1','۲':'2','۳':'3','۴':'4','۶':'6','۷':'7','۸':'8','۹':'9','۰':'0'};
+const ALIAS={atta:['atta','aata','ata','aatta','flour'],cheeni:['cheeni','chini','cheene','sugar','shakar'],doodh:['doodh','dudh','milk'],ghee:['ghee','ghi','sultan'],biscuit:['biscuit','biskut','biscut'],daal:['daal','dal','dall'],mirch:['mirch','mirchain','mirchi','mirchen']};
+function findKey(low){for(const k in DB.catalog){const names=ALIAS[k]||[k];for(const n of names)if(low.includes(n))return k;}return null;}
+function parse(t){const UR={'چینی':'cheeni','آٹا':'atta','دودھ':'doodh','گھی':'ghee','بسکٹ':'biscuit','دال':'daal','مرچ':'mirch','اٹا':'atta','آٹے':'atta','چینی':'cheeni','شکر':'cheeni','سلطان':'ghee','کلو':'kilo','ایک':'ek','دو':'do','تین':'teen','چار':'char','پانچ':'paanch','ادھار':'udhaar','آرڈر':'order','لکھو':'likho','نکال':'nikal','۵':'5','۱':'1','۲':'2','۳':'3','۴':'4','۶':'6','۷':'7','۸':'8','۹':'9','۰':'0'};
 for(const u in UR)t=t.split(u).join(' '+UR[u]+' ');
 const low=t.toLowerCase();$('heard').textContent='Suna: "'+t+'"';
+if(low.includes('order save')||low.includes('bill pakka')||low.includes('save kar')){finish();return;}
+if(low.includes('total bata')||low.includes('kitna hua')||low.includes('total kitna')){const tot=items.reduce((s,i)=>s+i.p*i.q,0);$('heard').textContent='Total '+fmt(tot);try{const u=new SpeechSynthesisUtterance('Total '+tot+' rupay');u.lang='ur-PK';speechSynthesis.speak(u);}catch(e){}return;}
+if(low.includes('bill saaf')||low.includes('order khatam')){items=[];customer='';render();return;}
 const cm=low.match(/([a-z]+) ka order/);if(cm)customer=cm[1][0].toUpperCase()+cm[1].slice(1);
 if(low.includes('nikal')||low.includes('hata')){Object.keys(DB.catalog).forEach(k=>{if(low.includes(k))items=items.filter(i=>i.key!==k);});render();return;}
 if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(m){DB.udhaar+=+m[1];save();render();}return;}
-let found=false;Object.keys(DB.catalog).forEach(k=>{if(low.includes(k)){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(k)-18),low.indexOf(k));
+let found=false;Object.keys(DB.catalog).forEach(k=>{const names=ALIAS[k]||[k];const hit=names.find(n=>low.includes(n));if(hit){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(hit)-18),low.indexOf(hit));
 const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else for(const w in NUM)if(before.includes(w))q=NUM[w];
 const ex=items.find(i=>i.key===k);if(ex)ex.q+=q;else items.push({key:k,n:DB.catalog[k].n,p:DB.catalog[k].p,q});}});
 if(!found){t.split(/,| aur /i).forEach(p=>{const m=p.match(/(\d+)\s*(?:ki|ka|ke)?\s*([a-zA-Z ]+)?/);if(m&&+m[1]>0){let name=(m[2]||'Cheez').trim();name=name?name[0].toUpperCase()+name.slice(1):'Cheez';items.push({key:name.toLowerCase(),n:name,p:+m[1],q:1});}});}
