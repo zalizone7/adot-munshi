@@ -41,12 +41,14 @@ $('total').textContent=fmt(items.reduce((s,i)=>s+i.p*i.q,0));
 $('stock').innerHTML=Object.entries(DB.catalog).map(([k,c])=>'<div class="row"><span>'+c.n+'</span><span><button onclick="editRate(\''+k+'\')" style="padding:2px 8px;background:rgba(6,182,212,.25);color:#67e8f9">✏️ '+fmt(c.p)+'</button> <button onclick="delStock(\''+k+'\')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></span></div>').join('');
 $('hist').innerHTML=DB.orders.length?DB.orders.map((o,i)=>'<div class="row"><span>🕐 '+o.time+' — '+o.who+': '+o.list+' = <b>'+fmt(o.total)+'</b></span><button onclick="delOrder('+i+')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></div>').join(''):'Abhi koi order nahi';}
 const NUM={ek:1,do:2,teen:3,char:4,paanch:5,panch:5};
-function parse(t){const low=t.toLowerCase();$('heard').textContent='Suna: "'+t+'"';
+function parse(t){const UR={'چینی':'cheeni','آٹا':'atta','دودھ':'doodh','گھی':'ghee','بسکٹ':'biscuit','دال':'daal','مرچ':'mirch','کلو':'kilo','ایک':'ek','دو':'do','تین':'teen','چار':'char','پانچ':'paanch','ادھار':'udhaar','آرڈر':'order','لکھو':'likho','نکال':'nikal','۵':'5','۱':'1','۲':'2','۳':'3','۴':'4','۶':'6','۷':'7','۸':'8','۹':'9','۰':'0'};
+for(const u in UR)t=t.split(u).join(' '+UR[u]+' ');
+const low=t.toLowerCase();$('heard').textContent='Suna: "'+t+'"';
 const cm=low.match(/([a-z]+) ka order/);if(cm)customer=cm[1][0].toUpperCase()+cm[1].slice(1);
 if(low.includes('nikal')||low.includes('hata')){Object.keys(DB.catalog).forEach(k=>{if(low.includes(k))items=items.filter(i=>i.key!==k);});render();return;}
 if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(m){DB.udhaar+=+m[1];save();render();}return;}
 let found=false;Object.keys(DB.catalog).forEach(k=>{if(low.includes(k)){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(k)-18),low.indexOf(k));
-const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else for(const w in NUM)if(new RegExp(w+'\\s+(kilo\\s+|dabba\\s+|shopper\\s+)?$').test(before.trim()+' '))q=NUM[w];
+const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else for(const w in NUM)if(before.includes(w))q=NUM[w];
 const ex=items.find(i=>i.key===k);if(ex)ex.q+=q;else items.push({key:k,n:DB.catalog[k].n,p:DB.catalog[k].p,q});}});
 if(!found){t.split(/,| aur /i).forEach(p=>{const m=p.match(/(\d+)\s*(?:ki|ka|ke)?\s*([a-zA-Z ]+)?/);if(m&&+m[1]>0){let name=(m[2]||'Cheez').trim();name=name?name[0].toUpperCase()+name.slice(1):'Cheez';items.push({key:name.toLowerCase(),n:name,p:+m[1],q:1});}});}
 render();}
@@ -56,13 +58,13 @@ if(!SR){$('heard').textContent='❌ Is browser mein mic nahi hai. Mobile Chrome 
 if(listening&&rec){rec.stop();return;}
 rec=new SR();rec.lang='ur-PK';rec.interimResults=true;rec.continuous=false;listening=true;
 $('micbtn').textContent='🔴 Sun raha hoon... bolo (rokne ke liye dabao)';
-rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('heard').textContent='Sun raha hoon: "'+t+'"';
-if(e.results[e.results.length-1].isFinal)parse(t);};
+let lastT='',parsed=false;rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;lastT=t;$('heard').textContent='Sun raha hoon: "'+t+'"';
+if(e.results[e.results.length-1].isFinal){parsed=true;parse(t);}};
 rec.onerror=e=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';
 const msgs={'not-allowed':'❌ Mic ki ijazat nahi mili. Browser ki settings mein is site ko mic Allow karo.','no-speech':'❌ Awaz nahi aayi, mic ke qareeb bolo.','audio-capture':'❌ Mic nahi mila, doosri app mic use kar rahi hogi.','network':'❌ Awaz ke liye internet chahiye, net on karo.','language-not-supported':'❌ Urdu awaz support nahi, English mein bolo.'};
 $('heard').textContent=msgs[e.error]||('❌ Mic error: '+e.error);
 if(e.error==='language-not-supported'){rec.lang='en-US';}};
-rec.onend=()=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';};
+rec.onend=()=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';if(lastT&&!parsed)parse(lastT);};
 try{rec.start();}catch(err){$('heard').textContent='❌ Mic shuru nahi hua: '+err.message;}}
 function sendText(){if($('inp').value.trim()){parse($('inp').value);$('inp').value='';}}
 function finish(){if(!items.length)return;const tot=items.reduce((s,i)=>s+i.p*i.q,0);DB.sale+=tot;
