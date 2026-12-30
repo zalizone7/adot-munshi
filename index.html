@@ -3,7 +3,7 @@
 <style>body{margin:0;font-family:system-ui;background:radial-gradient(1000px 500px at 20% -10%,#134e4a,transparent),radial-gradient(800px 400px at 90% 0,#312e81,transparent),linear-gradient(160deg,#0B132B,#052e22);color:#fff;min-height:100vh}
 .wrap{max-width:520px;margin:auto;padding:18px 16px 90px}h3{margin:4px 0 10px}.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px;margin:12px 0;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 button{cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-weight:800}input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;margin:6px 0}
-.mic{width:100%;padding:22px;font-size:19px;background:linear-gradient(135deg,#059669,#06B6D4,#8B5CF6);color:#fff;border-radius:22px;box-shadow:0 12px 32px rgba(6,182,212,.35)}
+.mic{width:100%;padding:30px 18px;font-size:22px;font-weight:900;background:linear-gradient(135deg,#059669,#06B6D4,#8B5CF6);color:#fff;border-radius:22px;box-shadow:0 12px 32px rgba(6,182,212,.35)}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.big{font-size:18px;font-weight:900}
 .row{display:flex;justify-content:space-between;padding:4px 0}.muted{opacity:.7;font-size:12px}</style></head><body><div class="wrap">
 <div style='display:flex;align-items:center;gap:12px'><div style='width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#059669,#06B6D4,#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;box-shadow:0 10px 24px rgba(6,182,212,.4)'>M</div><div><div style='font-size:24px;font-weight:900;letter-spacing:.3px'>ADOT Munshi</div><div style='font-size:11px;opacity:.7'>ADOT TECH · BAZAAR KI APNI TECHNOLOGY</div></div></div><p class="muted">Bolo, hisaab khud likha jayega · ADOT Tech · Offline chalta hai</p>
@@ -14,7 +14,7 @@ button{cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-weig
 <div class="grid"><div class="card">Aaj Sale<div class="big" id="sale" style="color:#34d399">Rs 0</div></div>
 <div class="card">Udhaar<div class="big" id="udhaar" style="color:#fbbf24">Rs 0</div></div>
 <div class="card">Customer<div class="big" id="cust">0</div></div></div>
-<button class="mic" id="micbtn" onclick="listen()">🎙️ Dabao aur Bolo</button>
+<button class="mic" id="micbtn" onclick="listen()">🎙️ BOL KAR ORDER LIKHO</button>
 <p class="muted" id="heard">Misal: "Ali ka order likho, ek kilo cheeni, ek dabba doodh" ya "5000 ki sale hui"</p>
 <div class="card"><h3>🛒 Maujooda Order <span id="who" style="color:#fcd34d"></span></h3><div id="bill"></div>
 <div class="row" style="font-size:20px;font-weight:900"><span>Total</span><span id="total">Rs 0</span></div>
@@ -68,18 +68,18 @@ render();}
 let rec=null,listening=false,keepOn=false;
 function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){$('heard').textContent='❌ Is browser mein mic nahi hai. Mobile Chrome mein kholo.';return;}
-if(keepOn){keepOn=false;if(rec)rec.stop();$('micbtn').textContent='🎙️ Dabao aur Bolo';$('heard').textContent='Mic band kar diya.';return;}keepOn=true;
+if(keepOn){keepOn=false;if(rec)rec.stop();$('micbtn').textContent='🎙️ BOL KAR ORDER LIKHO';$('heard').textContent='Mic band kar diya.';return;}keepOn=true;
 function startRec(){rec=new SR();rec.lang='ur-PK';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;listening=true;
 $('micbtn').textContent='🔴 Mic ON hai — bolte raho (band karne ke liye dabao)';
 let lastT='',parsed=false;rec.onresult=e=>{let t='';for(const r of e.results){let best=r[0].transcript,bestScore=-1;
 for(let a=0;a<r.length;a++){const cand=r[a].transcript.toLowerCase();let sc=0;for(const k in ALIAS)for(const n of ALIAS[k])if(cand.includes(n))sc+=2;if(/آٹا|چینی|دودھ|گھی|دال/.test(cand))sc+=2;if(sc>bestScore){bestScore=sc;best=r[a].transcript;}}
 t+=best;}lastT=t;$('heard').textContent='Sun raha hoon: "'+t+'"';
 if(e.results[e.results.length-1].isFinal){parsed=true;parse(t);}};
-rec.onerror=e=>{listening=false;if(keepOn&&(e.error==='network'||e.error==='no-speech'||e.error==='aborted')){return;}$('micbtn').textContent='🎙️ Dabao aur Bolo';keepOn=false;
+rec.onerror=e=>{listening=false;if(keepOn&&(e.error==='network'||e.error==='no-speech'||e.error==='aborted')){return;}$('micbtn').textContent='🎙️ BOL KAR ORDER LIKHO';keepOn=false;
 const msgs={'not-allowed':'❌ Mic ki ijazat nahi mili. Browser ki settings mein is site ko mic Allow karo.','no-speech':'❌ Awaz nahi aayi, mic ke qareeb bolo.','audio-capture':'❌ Mic nahi mila, doosri app mic use kar rahi hogi.','network':'❌ Awaz ke liye internet chahiye, net on karo.','language-not-supported':'❌ Urdu awaz support nahi, English mein bolo.'};
 $('heard').textContent=msgs[e.error]||('❌ Mic error: '+e.error);
 if(e.error==='language-not-supported'){rec.lang='en-US';}};
-rec.onend=()=>{listening=false;if(lastT&&!parsed)parse(lastT);if(keepOn){setTimeout(()=>{if(keepOn)startRec();},400);}else $('micbtn').textContent='🎙️ Dabao aur Bolo';};
+rec.onend=()=>{listening=false;if(lastT&&!parsed)parse(lastT);if(keepOn){setTimeout(()=>{if(keepOn)startRec();},400);}else $('micbtn').textContent='🎙️ BOL KAR ORDER LIKHO';};
 try{rec.start();}catch(err){$('heard').textContent='❌ Mic shuru nahi hua: '+err.message;}}startRec();}
 function sendText(){if($('inp').value.trim()){parse($('inp').value);$('inp').value='';}}
 function finish(){if(!items.length){$('heard').textContent='Order khali hai, pehle samaan bolo.';return;}const tot=items.reduce((s,i)=>s+i.p*i.q,0);DB.sale+=tot;
