@@ -21,7 +21,7 @@ button{cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-weig
 <button onclick="finish()" style="width:100%;background:linear-gradient(135deg,#059669,#06B6D4);color:#fff">✅ Order Save Karo</button></div>
 <div class="card"><h3>✍️ Likh kar bhi</h3><input id="inp" placeholder="100 ki cheeni, 50 ki mirchain">
 <button onclick="sendText()" style="width:100%;background:rgba(255,255,255,.12);color:#fff">Likho</button></div>
-<div class="card"><h3>📦 Stock Rate List</h3><div id="stock"></div>
+<div class="card tab" id="tab-stock" style="display:none"><h3>📦 Stock Rate List</h3><div id="stock"></div>
 <input id="newitem" placeholder="Nayi cheez: naam rate (misal: sabun 120)">
 <button onclick="addItem()" style="width:100%;background:rgba(255,255,255,.12);color:#fff">Stock Mein Add Karo</button></div>
 <div class="card"><button onclick="resetAll()" style="width:100%;background:rgba(248,113,113,.2);color:#fca5a5">🗑️ Sab Hisaab Saaf Karo (Reset)</button></div><div class="card"><h3>🕐 Aaj ke Order</h3><div id="hist" class="muted">Abhi koi order nahi</div></div>
@@ -34,6 +34,12 @@ function save(){localStorage.setItem('adot_munshi',JSON.stringify(DB));}
 function unlock(){const p=$('pin').value;if(p.length<4){$('pinmsg').textContent='4 number ka PIN likho';return;}
 if(!DB.pin){DB.pin=p;save();}else if(DB.pin!==p){$('pinmsg').textContent='PIN ghalat hai';return;}
 $('lock').style.display='none';$('app').style.display='block';render();}
+function showTab(t,btn){document.querySelectorAll('.tab').forEach(e=>e.style.display='none');
+const homeEls=document.querySelectorAll('.home-el');
+if(t==='home'){homeEls.forEach(e=>e.style.display='');}else{homeEls.forEach(e=>e.style.display='none');const el=$('tab-'+t);if(el)el.style.display='';}
+document.querySelectorAll('.navb').forEach(b=>b.style.color='#fff');if(btn)btn.style.color='#34d399';render();}
+function addUdhaar(){const n=$('uname').value.trim(),a=+$('uamt').value;if(!n||!a)return;DB.udhaarList=DB.udhaarList||[];DB.udhaarList.push({n,a,d:new Date().toLocaleDateString()});DB.udhaar+=a;$('uname').value='';$('uamt').value='';save();render();}
+function delUdhaar(i){DB.udhaar-=DB.udhaarList[i].a;DB.udhaarList.splice(i,1);save();render();}
 function render(){$('sale').textContent=fmt(DB.sale);$('udhaar').textContent=fmt(DB.udhaar);$('cust').textContent=DB.orders.length;
 $('who').textContent=customer?'— '+customer:'';
 $('bill').innerHTML=items.length?items.map((it,i)=>'<div class="row"><span>'+(i+1)+'. '+it.n+'</span><span><button onclick="qty('+i+',-1)" style="padding:2px 10px;background:rgba(255,255,255,.15);color:#fff">−</button> <b>'+it.q+'</b> <button onclick="qty('+i+',1)" style="padding:2px 10px;background:rgba(255,255,255,.15);color:#fff">+</button> <b>'+fmt(it.p*it.q)+'</b> <button onclick="delItem('+i+')" style="padding:2px 8px;background:rgba(248,113,113,.25);color:#fca5a5">✕</button></span></div>').join(''):'<p class="muted">Order khali hai</p>';
