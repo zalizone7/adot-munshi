@@ -57,7 +57,7 @@ if(low.includes('udhaar')||low.includes('udhar')){const m=low.match(/(\d+)/);if(
 let found=false;Object.keys(DB.catalog).forEach(k=>{const names=ALIAS[k]||[k];const hit=names.find(n=>low.includes(n));if(hit){found=true;let q=1;const before=low.slice(Math.max(0,low.indexOf(hit)-18),low.indexOf(hit));
 const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else for(const w in NUM)if(before.includes(w))q=NUM[w];
 const ex=items.find(i=>i.key===k);if(ex)ex.q+=q;else items.push({key:k,n:DB.catalog[k].n,p:DB.catalog[k].p,q});}});
-if(!found){t.split(/,| aur /i).forEach(p=>{const m=p.match(/(\d+)\s*(?:ki|ka|ke)?\s*([a-zA-Z ]+)?/);if(m&&+m[1]>0){let name=(m[2]||'Cheez').trim();name=name?name[0].toUpperCase()+name.slice(1):'Cheez';items.push({key:name.toLowerCase(),n:name,p:+m[1],q:1});}});}
+if(!found){t.split(/,| aur /i).forEach(p=>{const m=p.match(/(\d+)\s+(?:ki|ka|ke)\s+([a-zA-Z ]+)/);if(m&&+m[1]>0){let name=(m[2]||'Cheez').trim();name=name?name[0].toUpperCase()+name.slice(1):'Cheez';items.push({key:name.toLowerCase(),n:name,p:+m[1],q:1});}});}
 render();}
 let rec=null,listening=false,keepOn=false;
 function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
