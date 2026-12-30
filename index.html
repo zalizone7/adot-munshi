@@ -50,11 +50,20 @@ const dm=before.match(/(\d+)\s*(kilo|dabba|shopper)?\s*$/);if(dm)q=+dm[1];else f
 const ex=items.find(i=>i.key===k);if(ex)ex.q+=q;else items.push({key:k,n:DB.catalog[k].n,p:DB.catalog[k].p,q});}});
 if(!found){t.split(/,| aur /i).forEach(p=>{const m=p.match(/(\d+)\s*(?:ki|ka|ke)?\s*([a-zA-Z ]+)?/);if(m&&+m[1]>0){let name=(m[2]||'Cheez').trim();name=name?name[0].toUpperCase()+name.slice(1):'Cheez';items.push({key:name.toLowerCase(),n:name,p:+m[1],q:1});}});}
 render();}
+let rec=null,listening=false;
 function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){$('heard').textContent='Is browser mein awaz nahi chalti, Chrome use karo ya likh kar do.';return;}
-const r=new SR();r.lang='ur-PK';r.interimResults=false;$('micbtn').textContent='🔴 Sun raha hoon... bolo';
-r.onresult=e=>{parse(e.results[0][0].transcript);};r.onend=()=>{$('micbtn').textContent='🎙️ Dabao aur Bolo';};
-r.onerror=()=>{$('micbtn').textContent='🎙️ Dabao aur Bolo';$('heard').textContent='Awaz samajh nahi aayi, dobara dabao.';};r.start();}
+if(!SR){$('heard').textContent='❌ Is browser mein mic nahi hai. Mobile Chrome mein kholo.';return;}
+if(listening&&rec){rec.stop();return;}
+rec=new SR();rec.lang='ur-PK';rec.interimResults=true;rec.continuous=false;listening=true;
+$('micbtn').textContent='🔴 Sun raha hoon... bolo (rokne ke liye dabao)';
+rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('heard').textContent='Sun raha hoon: "'+t+'"';
+if(e.results[e.results.length-1].isFinal)parse(t);};
+rec.onerror=e=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';
+const msgs={'not-allowed':'❌ Mic ki ijazat nahi mili. Browser ki settings mein is site ko mic Allow karo.','no-speech':'❌ Awaz nahi aayi, mic ke qareeb bolo.','audio-capture':'❌ Mic nahi mila, doosri app mic use kar rahi hogi.','network':'❌ Awaz ke liye internet chahiye, net on karo.','language-not-supported':'❌ Urdu awaz support nahi, English mein bolo.'};
+$('heard').textContent=msgs[e.error]||('❌ Mic error: '+e.error);
+if(e.error==='language-not-supported'){rec.lang='en-US';}};
+rec.onend=()=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';};
+try{rec.start();}catch(err){$('heard').textContent='❌ Mic shuru nahi hua: '+err.message;}}
 function sendText(){if($('inp').value.trim()){parse($('inp').value);$('inp').value='';}}
 function finish(){if(!items.length)return;const tot=items.reduce((s,i)=>s+i.p*i.q,0);DB.sale+=tot;
 DB.orders.push({time:new Date().toLocaleTimeString('en-PK',{hour:'numeric',minute:'2-digit'}),who:customer||'Customer',list:items.map(i=>i.n+' ×'+i.q).join(', '),total:tot});
