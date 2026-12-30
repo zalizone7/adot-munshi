@@ -75,7 +75,7 @@ let lastT='',parsed=false;rec.onresult=e=>{let t='';for(const r of e.results){le
 for(let a=0;a<r.length;a++){const cand=r[a].transcript.toLowerCase();let sc=0;for(const k in ALIAS)for(const n of ALIAS[k])if(cand.includes(n))sc+=2;if(/آٹا|چینی|دودھ|گھی|دال/.test(cand))sc+=2;if(sc>bestScore){bestScore=sc;best=r[a].transcript;}}
 t+=best;}lastT=t;$('heard').textContent='Sun raha hoon: "'+t+'"';
 if(e.results[e.results.length-1].isFinal){parsed=true;parse(t);}};
-rec.onerror=e=>{listening=false;$('micbtn').textContent='🎙️ Dabao aur Bolo';
+rec.onerror=e=>{listening=false;if(keepOn&&(e.error==='network'||e.error==='no-speech'||e.error==='aborted')){return;}$('micbtn').textContent='🎙️ Dabao aur Bolo';keepOn=false;
 const msgs={'not-allowed':'❌ Mic ki ijazat nahi mili. Browser ki settings mein is site ko mic Allow karo.','no-speech':'❌ Awaz nahi aayi, mic ke qareeb bolo.','audio-capture':'❌ Mic nahi mila, doosri app mic use kar rahi hogi.','network':'❌ Awaz ke liye internet chahiye, net on karo.','language-not-supported':'❌ Urdu awaz support nahi, English mein bolo.'};
 $('heard').textContent=msgs[e.error]||('❌ Mic error: '+e.error);
 if(e.error==='language-not-supported'){rec.lang='en-US';}};
